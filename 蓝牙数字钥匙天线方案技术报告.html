@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车载蓝牙数字钥匙天线方案技术报告</title>
+<style>
+  :root{
+    --ink:#1a2332;
+    --accent:#0f62fe;
+    --accent2:#ff6b35;
+    --ok:#1a9850;
+    --warn:#d73027;
+    --muted:#5c6b7f;
+    --bg:#f5f7fa;
+    --card:#ffffff;
+    --line:#dde3ec;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","Noto Sans SC",sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.85;font-size:15px;
+  }
+  .page{max-width:960px;margin:0 auto;padding:32px 40px 80px;background:var(--card);
+    box-shadow:0 0 30px rgba(0,0,0,.06)}
+  header.cover{
+    background:linear-gradient(135deg,#0b1f3a 0%,#123a6d 60%,#0f62fe 100%);
+    color:#fff;border-radius:14px;padding:44px 40px;margin-bottom:36px;
+  }
+  header.cover .tag{display:inline-block;background:rgba(255,255,255,.15);
+    border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:2px 14px;
+    font-size:13px;letter-spacing:2px;margin-bottom:16px}
+  header.cover h1{font-size:30px;letter-spacing:1px;margin-bottom:10px}
+  header.cover p.sub{font-size:15px;opacity:.85}
+  header.cover .meta{margin-top:22px;font-size:13px;opacity:.75}
+  h2{font-size:22px;margin:48px 0 18px;padding-left:14px;border-left:5px solid var(--accent)}
+  h3{font-size:17px;margin:30px 0 12px;color:#123a6d}
+  p{margin:10px 0}
+  strong{color:#0b3ea8}
+  .figure{margin:22px 0;padding:18px 16px 10px;background:#fafbfd;border:1px solid var(--line);
+    border-radius:10px;text-align:center}
+  .figure svg{max-width:100%;height:auto}
+  .figure .cap{font-size:13px;color:var(--muted);margin-top:8px}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#eef3fb;color:#123a6d;white-space:nowrap}
+  tr:nth-child(even) td{background:#fafbfd}
+  .good{color:var(--ok);font-weight:bold}
+  .bad{color:var(--warn);font-weight:bold}
+  .mid{color:#b8860b;font-weight:bold}
+  .callout{border-radius:10px;padding:14px 18px;margin:18px 0;font-size:14.5px}
+  .callout.blue{background:#eaf1ff;border-left:5px solid var(--accent)}
+  .callout.orange{background:#fff3ec;border-left:5px solid var(--accent2)}
+  .callout.green{background:#eafaf0;border-left:5px solid var(--ok)}
+  .callout .t{font-weight:bold;margin-bottom:4px}
+  ul,ol{padding-left:24px;margin:8px 0}
+  li{margin:5px 0}
+  .kpi-row{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}
+  .kpi{flex:1;min-width:200px;background:#f2f6fe;border:1px solid #d7e3fa;border-radius:10px;
+    padding:14px 16px;text-align:center}
+  .kpi .num{font-size:26px;font-weight:bold;color:var(--accent)}
+  .kpi .lbl{font-size:13px;color:var(--muted);margin-top:2px}
+  footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line);
+    font-size:12.5px;color:var(--muted)}
+  .refs li{font-size:13px;color:var(--muted)}
+  @media print{
+    body{background:#fff}
+    .page{box-shadow:none;padding:10px 0}
+    h2{page-break-after:avoid}
+    .figure{page-break-inside:avoid}
+    table{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="cover">
+  <div class="tag">技术分析报告</div>
+  <h1>车载蓝牙数字钥匙天线方案分析</h1>
+  <p class="sub">TBOX 板载天线 vs 外置天线的性能差异 · 蓝牙 6.0 Channel Sounding 为什么必须用双天线</p>
+  <div class="meta">数字钥匙系统 · 天线架构专题 &nbsp;|&nbsp; 2026 年 7 月</div>
+</header>
+
+<!-- ===================== 摘要 ===================== -->
+<h2>0. 摘要（一页看懂结论）</h2>
+<div class="callout blue">
+  <div class="t">结论一：板载 vs 外置天线</div>
+  两者射频原理相同，差异核心在<strong>"天线装在哪"</strong>。TBOX 通常深埋在仪表台内部或后备箱，金属遮挡可造成
+  <strong>10~20 dB 以上</strong>的信号衰减；外置天线虽引入约 <strong>2~3 dB</strong> 线缆/连接器损耗，
+  但换来安装位置自由度，<strong>净收益远大于损耗</strong>。对定位类应用（数字钥匙），外置天线是更优解。
+</div>
+<div class="callout orange">
+  <div class="t">结论二：蓝牙 6.0 CS 为什么推荐双天线</div>
+  Channel Sounding 靠<strong>相位</strong>测距，而相位对<strong>极化失配、天线方向图零点（null）、多径</strong>极其敏感。
+  手机姿态随机，单天线必然出现交叉极化（损耗可达 20 dB）和 null 盲区，测距会出现<strong>数米级离群点</strong>。
+  两根天线<strong>垂直（正交）布置</strong>形成极化分集 + 空间分集，蓝牙 6.0 协议原生支持最多
+  <strong>4 条天线路径（N_AP）</strong>轮询测量，可把测距精度稳定收敛到 <strong>0.5~1 m 以内</strong>。
+  Silicon Labs 官方结论：<em>"多数场景下，不使用多天线难以（甚至不可能）可靠达到 0.5 m 精度目标。"</em>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="num">10~20+ dB</div><div class="lbl">TBOX 深埋位置的金属遮挡损耗</div></div>
+  <div class="kpi"><div class="num">≈2~3 dB</div><div class="lbl">外置天线线缆+连接器损耗</div></div>
+  <div class="kpi"><div class="num">-20 dB</div><div class="lbl">交叉极化最坏损耗（单天线风险）</div></div>
+  <div class="kpi"><div class="num">±0.3~0.5 m</div><div class="lbl">CS 多天线路径下的测距精度</div></div>
+</div>
+
+<!-- ===================== 第一部分 ===================== -->
+<h2>1. 板载蓝牙天线 vs 外置蓝牙天线</h2>
+
+<h3>1.1 两种架构是什么</h3>
+<p>
+<strong>板载天线</strong>：天线（PCB 走线天线 / 陶瓷贴片天线）直接做在 TBOX 主板上，射频信号从蓝牙芯片经匹配电路直达天线，天线位置 = TBOX 安装位置。
+</p>
+<p>
+<strong>外置天线</strong>：射频信号从主板经 RF 连接器（车规常用 FAKRA / Mini-FAKRA）引出，通过同轴电缆连接到车内其他位置的独立天线（如 B 柱、顶棚、后视镜座、保险杠内）。
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <!-- 左：板载 -->
+  <text x="215" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#123a6d">方案 A：板载天线</text>
+  <rect x="60" y="55" width="310" height="200" rx="10" fill="#e8edf5" stroke="#8fa3c0" stroke-width="2"/>
+  <text x="215" y="80" text-anchor="middle" font-size="13" fill="#5c6b7f">TBOX 金属外壳</text>
+  <rect x="95" y="100" width="240" height="120" rx="6" fill="#c9e4d1" stroke="#1a9850" stroke-width="2"/>
+  <text x="215" y="212" text-anchor="middle" font-size="12" fill="#1a6b3a">TBOX PCB 主板</text>
+  <rect x="115" y="120" width="70" height="45" rx="4" fill="#0f62fe"/>
+  <text x="150" y="147" text-anchor="middle" font-size="12" fill="#fff">BLE 芯片</text>
+  <line x1="185" y1="142" x2="245" y2="142" stroke="#333" stroke-width="2.5"/>
+  <text x="215" y="134" text-anchor="middle" font-size="10" fill="#666">RF 走线</text>
+  <!-- PCB 天线曲折线 -->
+  <path d="M248 142 h12 v-18 h12 v18 h12 v-18 h12 v18 h12" fill="none" stroke="#ff6b35" stroke-width="3"/>
+  <text x="280" y="180" text-anchor="middle" font-size="12" fill="#c94f1c" font-weight="bold">PCB 天线</text>
+  <!-- 遮挡波 -->
+  <path d="M330 100 q30 -30 60 -45" fill="none" stroke="#d73027" stroke-width="2" stroke-dasharray="6 4"/>
+  <path d="M340 130 q45 -20 85 -30" fill="none" stroke="#d73027" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="420" y="45" font-size="12" fill="#d73027">信号需穿透外壳/仪表台金属件</text>
+  <text x="215" y="290" text-anchor="middle" font-size="13" fill="#333">✔ 成本低、无线损　✘ 位置被 TBOX 绑死、遮挡严重</text>
+
+  <!-- 右：外置 -->
+  <text x="665" y="28" text-anchor="middle" font-size="17" font-weight="bold" fill="#123a6d">方案 B：外置天线</text>
+  <rect x="510" y="55" width="200" height="200" rx="10" fill="#e8edf5" stroke="#8fa3c0" stroke-width="2"/>
+  <text x="610" y="80" text-anchor="middle" font-size="13" fill="#5c6b7f">TBOX 金属外壳</text>
+  <rect x="530" y="100" width="160" height="120" rx="6" fill="#c9e4d1" stroke="#1a9850" stroke-width="2"/>
+  <text x="610" y="212" text-anchor="middle" font-size="12" fill="#1a6b3a">TBOX PCB 主板</text>
+  <rect x="545" y="120" width="70" height="45" rx="4" fill="#0f62fe"/>
+  <text x="580" y="147" text-anchor="middle" font-size="12" fill="#fff">BLE 芯片</text>
+  <!-- FAKRA 连接器 -->
+  <rect x="668" y="132" width="26" height="20" rx="3" fill="#666"/>
+  <line x1="615" y1="142" x2="668" y2="142" stroke="#333" stroke-width="2.5"/>
+  <text x="680" y="122" text-anchor="middle" font-size="10" fill="#666">FAKRA</text>
+  <!-- 同轴线 -->
+  <path d="M694 142 C 760 142 760 100 800 88" fill="none" stroke="#333" stroke-width="4"/>
+  <text x="762" y="140" font-size="11" fill="#666">同轴电缆</text>
+  <!-- 外置天线 -->
+  <rect x="796" y="60" width="46" height="30" rx="5" fill="#ff6b35"/>
+  <text x="819" y="80" text-anchor="middle" font-size="11" fill="#fff">天线</text>
+  <text x="820" y="46" text-anchor="middle" font-size="11" fill="#c94f1c">装在 B 柱/顶棚等开阔位置</text>
+  <!-- 自由辐射波 -->
+  <path d="M845 65 q20 10 24 30" fill="none" stroke="#1a9850" stroke-width="2"/>
+  <path d="M852 55 q30 15 36 45" fill="none" stroke="#1a9850" stroke-width="2"/>
+  <path d="M858 45 q40 20 48 60" fill="none" stroke="#1a9850" stroke-width="2"/>
+  <text x="665" y="290" text-anchor="middle" font-size="13" fill="#333">✔ 位置自由、覆盖好　✘ 增加线缆/连接器成本与 2~3 dB 线损</text>
+</svg>
+<div class="cap">图 1　板载天线与外置天线的系统架构对比</div>
+</div>
+
+<h3>1.2 核心差异对比表</h3>
+<table>
+  <tr><th width="130">对比维度</th><th>板载天线</th><th>外置天线</th></tr>
+  <tr><td><strong>安装位置</strong></td>
+    <td class="bad">与 TBOX 绑定（通常深埋仪表台/后备箱，被金属包围）</td>
+    <td class="good">自由选择（B 柱、顶棚、门把手附近等 RF 视野好的位置）</td></tr>
+  <tr><td><strong>链路损耗</strong></td>
+    <td class="good">无线缆损耗</td>
+    <td class="mid">RG174 类同轴线 @2.4 GHz 约 1~1.5 dB/m，加两端连接器，典型合计 2~3 dB</td></tr>
+  <tr><td><strong>遮挡/覆盖</strong></td>
+    <td class="bad">TBOX 外壳、支架、仪表台横梁等金属遮挡可达 10~20 dB 以上，方向图严重畸变，车周覆盖不均匀</td>
+    <td class="good">避开金属遮挡，方向图接近设计值，车周覆盖均匀</td></tr>
+  <tr><td><strong>电磁干扰（EMI）</strong></td>
+    <td class="bad">紧邻 TBOX 内部电源、4G/5G 模组、以太网等噪声源，底噪抬升、灵敏度劣化</td>
+    <td class="good">远离噪声源，接收灵敏度更好</td></tr>
+  <tr><td><strong>对 CS 测距的影响</strong></td>
+    <td class="mid">遮挡导致直射径微弱，多径占主导 → 相位测距误差大</td>
+    <td class="good">线缆引入的群时延是固定值，出厂标定一次即可完全补偿，不影响精度</td></tr>
+  <tr><td><strong>成本</strong></td>
+    <td class="good">最低（省天线、线缆、连接器、装配工序）</td>
+    <td class="mid">增加天线本体 + 同轴线 + FAKRA 连接器 + 布线工时</td></tr>
+  <tr><td><strong>装配/维修</strong></td>
+    <td class="good">无额外装配</td>
+    <td class="mid">需布线；连接器有振动松脱风险，需锁扣设计</td></tr>
+  <tr><td><strong>设计迭代</strong></td>
+    <td class="bad">换车型/换安装位需重新调试 PCB 天线匹配</td>
+    <td class="good">天线独立于 TBOX，跨车型复用性好</td></tr>
+</table>
+
+<h3>1.3 性能差异的本质：位置增益 ≫ 线缆损耗</h3>
+<p>
+很多人直觉认为"外置天线多了一段线，信号肯定变差"。但对 2.4 GHz 蓝牙来说，<strong>决定链路质量的第一因素是天线所处的电磁环境，而不是那 2~3 dB 线损</strong>。下图用链路预算直观对比：
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <text x="440" y="26" text-anchor="middle" font-size="15" font-weight="bold" fill="#123a6d">典型链路预算对比（以到达车门外 2 m 处手机的信号强度为例）</text>
+  <!-- 坐标轴 -->
+  <line x1="120" y1="270" x2="820" y2="270" stroke="#999" stroke-width="1.5"/>
+  <line x1="120" y1="60" x2="120" y2="270" stroke="#999" stroke-width="1.5"/>
+  <text x="95" y="75" text-anchor="end" font-size="11" fill="#666">0 dB</text>
+  <text x="95" y="145" text-anchor="end" font-size="11" fill="#666">-10 dB</text>
+  <text x="95" y="215" text-anchor="end" font-size="11" fill="#666">-20 dB</text>
+  <line x1="120" y1="70" x2="820" y2="70" stroke="#eee"/>
+  <line x1="120" y1="140" x2="820" y2="140" stroke="#eee"/>
+  <line x1="120" y1="210" x2="820" y2="210" stroke="#eee"/>
+  <!-- 板载: 遮挡 -15dB -->
+  <rect x="200" y="70" width="120" height="175" fill="#d73027" opacity="0.8"/>
+  <text x="260" y="160" text-anchor="middle" font-size="13" fill="#fff" font-weight="bold">金属遮挡</text>
+  <text x="260" y="180" text-anchor="middle" font-size="13" fill="#fff">-10~-20 dB</text>
+  <text x="260" y="292" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">板载天线（TBOX 深埋）</text>
+  <!-- 外置: 线损 -2.5dB -->
+  <rect x="520" y="70" width="120" height="20" fill="#f4a261"/>
+  <text x="655" y="85" font-size="12" fill="#c94f1c">线缆+连接器 ≈ -2~-3 dB</text>
+  <text x="580" y="292" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">外置天线（开阔位置）</text>
+  <!-- 差值标注 -->
+  <path d="M330 245 L510 92" stroke="#1a9850" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arr)"/>
+  <defs><marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#1a9850"/></marker></defs>
+  <text x="430" y="185" text-anchor="middle" font-size="14" fill="#1a9850" font-weight="bold">净收益约 8~17 dB</text>
+  <text x="430" y="205" text-anchor="middle" font-size="12" fill="#1a9850">≈ 覆盖半径提升 1.5~3 倍</text>
+</svg>
+<div class="cap">图 2　链路预算对比：外置天线的"位置增益"远大于线缆损耗（数值为典型工程量级，具体以实车测试为准）</div>
+</div>
+
+<div class="callout green">
+  <div class="t">工程经验法则</div>
+  <ul>
+    <li>如果 TBOX 安装在<strong>后窗台、顶棚附近等 RF 视野较好的位置</strong>，板载天线可接受，且成本最优；</li>
+    <li>如果 TBOX 深埋在<strong>仪表台内、座椅下、被线束和金属支架包围</strong>——这是绝大多数车型的现实——外置天线几乎是数字钥匙定位性能达标的前提；</li>
+    <li>对 CS 测距而言，遮挡的危害不只是信号变弱：<strong>直射径被压制后多径占主导，相位测距的误差会成倍放大</strong>（详见第 2 部分），这是板载深埋方案最大的隐患。</li>
+  </ul>
+</div>
+
+<!-- ===================== 第二部分 ===================== -->
+<h2>2. 蓝牙 6.0 Channel Sounding：为什么供应商都推荐双天线</h2>
+
+<h3>2.1 先理解 CS 是怎么测距的</h3>
+<p>
+蓝牙 6.0 的 Channel Sounding（CS）主要靠 <strong>PBR（Phase-Based Ranging，基于相位的测距）</strong>，辅以
+<strong>RTT（往返时间）</strong>做安全校验。PBR 的原理：两台设备（Initiator 发起方 / Reflector 反射方）在
+72 个 1 MHz 信道上互发单音载波，测量每个频点的<strong>往返相位差</strong>。相位差随频率变化的<strong>斜率</strong>正比于距离：
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <!-- 左：设备交互 -->
+  <rect x="40" y="80" width="110" height="60" rx="8" fill="#0f62fe"/>
+  <text x="95" y="105" text-anchor="middle" font-size="12" fill="#fff">车端 TBOX</text>
+  <text x="95" y="123" text-anchor="middle" font-size="11" fill="#cfe0ff">Initiator</text>
+  <rect x="290" y="80" width="110" height="60" rx="8" fill="#ff6b35"/>
+  <text x="345" y="105" text-anchor="middle" font-size="12" fill="#fff">手机</text>
+  <text x="345" y="123" text-anchor="middle" font-size="11" fill="#ffe3d5">Reflector</text>
+  <path d="M155 95 H285" stroke="#0f62fe" stroke-width="2" marker-end="url(#ab)"/>
+  <path d="M285 125 H155" stroke="#ff6b35" stroke-width="2" marker-end="url(#ao)"/>
+  <defs>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#0f62fe"/></marker>
+    <marker id="ao" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#ff6b35"/></marker>
+  </defs>
+  <text x="220" y="88" text-anchor="middle" font-size="11" fill="#333">发送单音 CS Tone（f₁…f₇₂）</text>
+  <text x="220" y="145" text-anchor="middle" font-size="11" fill="#333">同频回发，测往返相位</text>
+  <text x="220" y="190" text-anchor="middle" font-size="12.5" fill="#123a6d">在 72 个信道上重复 →</text>
+  <text x="220" y="212" text-anchor="middle" font-size="12.5" fill="#123a6d">得到"相位 vs 频率"曲线</text>
+  <!-- 右：相位斜率图 -->
+  <line x1="500" y1="250" x2="840" y2="250" stroke="#999" stroke-width="1.5"/>
+  <line x1="500" y1="60" x2="500" y2="250" stroke="#999" stroke-width="1.5"/>
+  <text x="670" y="278" text-anchor="middle" font-size="12" fill="#666">频率（2402→2480 MHz）</text>
+  <text x="486" y="150" text-anchor="middle" font-size="12" fill="#666" transform="rotate(-90 486 150)">往返相位差</text>
+  <line x1="510" y1="235" x2="830" y2="90" stroke="#0f62fe" stroke-width="3"/>
+  <circle cx="560" cy="212" r="4" fill="#0f62fe"/><circle cx="640" cy="176" r="4" fill="#0f62fe"/>
+  <circle cx="720" cy="140" r="4" fill="#0f62fe"/><circle cx="790" cy="108" r="4" fill="#0f62fe"/>
+  <text x="700" y="80" font-size="13" fill="#0b3ea8" font-weight="bold">斜率 ∝ 距离</text>
+  <text x="670" y="52" text-anchor="middle" font-size="12" fill="#d73027">相位一旦被多径/极化"污染"，斜率就歪，距离就错</text>
+</svg>
+<div class="cap">图 3　CS/PBR 测距原理：多频点相位斜率反演距离</div>
+</div>
+
+<div class="callout blue">
+  <div class="t">关键认知</div>
+  RSSI 定位测的是"信号<strong>强度</strong>"，CS 测的是"信号<strong>相位</strong>"。相位是一个非常"娇气"的物理量——
+  任何让相位失真的因素（多径叠加、极化失配、天线方向图零点）都会直接变成<strong>距离误差</strong>，而不只是"信号弱一点"。
+  这就是天线设计对 CS 远比对传统 BLE 重要的原因。
+</div>
+
+<h3>2.2 车内是最恶劣的多径环境</h3>
+<p>
+汽车是一个金属盒子：车身钣金、玻璃镀膜、地面都会反射 2.4 GHz 信号。接收端收到的是<strong>直射径 + 多条反射径的矢量叠加</strong>，
+叠加后的相位不再等于直射径的相位——PBR 反演出的距离就会偏移，甚至出现"手机在 3 m，测出 8 m"的离群点。
+</p>
+
+<div class="figure">
+<svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <!-- 车俯视 -->
+  <rect x="80" y="70" width="300" height="160" rx="40" fill="#dfe7f2" stroke="#8fa3c0" stroke-width="2.5"/>
+  <rect x="130" y="95" width="200" height="110" rx="18" fill="#c3d3e8"/>
+  <text x="230" y="60" text-anchor="middle" font-size="13" fill="#5c6b7f">车辆（俯视）</text>
+  <circle cx="230" cy="150" r="10" fill="#0f62fe"/>
+  <text x="230" y="178" text-anchor="middle" font-size="11" fill="#0b3ea8">车端天线</text>
+  <!-- 手机 -->
+  <rect x="600" y="130" width="34" height="58" rx="6" fill="#ff6b35"/>
+  <text x="617" y="210" text-anchor="middle" font-size="12" fill="#c94f1c">手机</text>
+  <!-- 直射径 -->
+  <line x1="242" y1="150" x2="596" y2="155" stroke="#1a9850" stroke-width="3" marker-end="url(#ag)"/>
+  <defs><marker id="ag" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#1a9850"/></marker></defs>
+  <text x="420" y="140" text-anchor="middle" font-size="12.5" fill="#1a9850" font-weight="bold">直射径（想要的）</text>
+  <!-- 反射径1: 经地面 -->
+  <path d="M240 158 L430 262 L600 172" fill="none" stroke="#d73027" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#ar2)"/>
+  <text x="430" y="284" text-anchor="middle" font-size="11.5" fill="#d73027">地面反射径</text>
+  <!-- 反射径2: 经旁车 -->
+  <rect x="470" y="30" width="160 " height="52" rx="14" fill="#e9d8d8" stroke="#c9a0a0" stroke-width="2"/>
+  <text x="550" y="24" text-anchor="middle" font-size="11" fill="#a07070">旁边车辆</text>
+  <path d="M240 144 L540 84 L604 132" fill="none" stroke="#d73027" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#ar2)"/>
+  <text x="392" y="98" text-anchor="middle" font-size="11.5" fill="#d73027">旁车反射径</text>
+  <defs><marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L9,3 L0,6 z" fill="#d73027"/></marker></defs>
+  <text x="740" y="90" font-size="12" fill="#333">接收相位 =</text>
+  <text x="740" y="110" font-size="12" fill="#1a9850">直射径</text>
+  <text x="782" y="110" font-size="12" fill="#333">+</text>
+  <text x="796" y="110" font-size="12" fill="#d73027">反射径</text>
+  <text x="740" y="130" font-size="12" fill="#333">的矢量叠加</text>
+  <text x="740" y="158" font-size="12" fill="#d73027" font-weight="bold">→ 相位失真</text>
+  <text x="740" y="178" font-size="12" fill="#d73027" font-weight="bold">→ 距离错误</text>
+</svg>
+<div class="cap">图 4　停车场典型多径场景：反射径污染相位，导致 PBR 测距偏差</div>
+</div>
+
+<h3>2.3 单天线的三个"死穴"</h3>
+
+<p><strong>死穴一：极化失配。</strong>天线辐射的电磁波有极化方向（可理解为电场振动的方向）。
+手机在用户手里、裤兜里、包里，姿态完全随机；当手机天线极化与车端天线极化<strong>垂直（交叉极化）</strong>时,
+直射径衰减可达 <strong>20 dB</strong>——直射径被"关小声"后，反射径反而占主导，PBR 测出的其实是反射路径的距离。
+Silicon Labs 的实测明确指出：<em>单天线测距的离群点主要就来自交叉极化场景</em>。</p>
+
+<div class="figure">
+<svg viewBox="0 0 880 290" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <text x="230" y="30" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a9850">极化对齐：信号正常</text>
+  <!-- 车端天线 垂直 -->
+  <line x1="100" y1="80" x2="100" y2="160" stroke="#0f62fe" stroke-width="6" stroke-linecap="round"/>
+  <text x="100" y="185" text-anchor="middle" font-size="11" fill="#0b3ea8">车端天线（垂直极化）</text>
+  <!-- 波 -->
+  <path d="M130 120 q20 -18 40 0 q20 18 40 0 q20 -18 40 0 q20 18 40 0" fill="none" stroke="#1a9850" stroke-width="2.5"/>
+  <!-- 手机 竖直 -->
+  <rect x="310" y="85" width="36" height="66" rx="6" fill="#ff6b35"/>
+  <text x="328" y="172" text-anchor="middle" font-size="11" fill="#c94f1c">手机竖握</text>
+  <text x="230" y="230" text-anchor="middle" font-size="13" fill="#1a9850" font-weight="bold">损耗 ≈ 0 dB</text>
+
+  <text x="650" y="30" text-anchor="middle" font-size="14" font-weight="bold" fill="#d73027">交叉极化：直射径被压制</text>
+  <line x1="520" y1="80" x2="520" y2="160" stroke="#0f62fe" stroke-width="6" stroke-linecap="round"/>
+  <text x="520" y="185" text-anchor="middle" font-size="11" fill="#0b3ea8">车端天线（垂直极化）</text>
+  <path d="M550 120 q20 -18 40 0 q20 18 40 0" fill="none" stroke="#1a9850" stroke-width="2.5"/>
+  <path d="M670 120 q15 -10 30 0 q15 10 30 0" fill="none" stroke="#f4a261" stroke-width="2" stroke-dasharray="5 4"/>
+  <path d="M730 120 h40" fill="none" stroke="#d73027" stroke-width="1.5" stroke-dasharray="3 4"/>
+  <!-- 手机 水平（横放在桌上/兜里） -->
+  <rect x="775" y="102" width="66" height="36" rx="6" fill="#ff6b35"/>
+  <text x="808" y="160" text-anchor="middle" font-size="11" fill="#c94f1c">手机横放（兜里/桌上）</text>
+  <text x="650" y="230" text-anchor="middle" font-size="13" fill="#d73027" font-weight="bold">直射径损耗最高可达 -20 dB</text>
+  <text x="650" y="252" text-anchor="middle" font-size="12" fill="#d73027">→ 反射径占主导 → 测距离群点</text>
+</svg>
+<div class="cap">图 5　极化失配示意：手机姿态随机，单一极化的车端天线必然遇到交叉极化场景</div>
+</div>
+
+<p><strong>死穴二：方向图零点（null）。</strong>任何单天线的辐射方向图都存在增益凹陷甚至零点。
+手机恰好处在 null 方向时，不仅信号弱，而且 <strong>null 附近天线的群时延（相位响应）剧烈非线性</strong>——
+Silicon Labs 天线设计指南（AN1493）明确指出：<em>"方向图中 ≥ -15 dBc 的零点是已知的测距离群点来源。"</em></p>
+
+<p><strong>死穴三：对多径没有任何"第二视角"。</strong>单天线只有一条观测通道，算法（IFFT / MUSIC 等）没有额外信息去分辨"哪个是直射径、哪个是反射径"，多径误差无从消除。</p>
+
+<h3>2.4 双天线垂直布置：一次解决三个问题</h3>
+<p>供应商推荐的"PCB 上贴两个蓝牙天线、互相垂直布置"，本质是同时获得两种分集增益：</p>
+<ul>
+  <li><strong>极化分集（最重要）</strong>：两根天线极化正交，手机无论什么姿态，<strong>总有一根天线与它极化接近对齐</strong>，交叉极化盲区被消除。AN1493 原文：<em>"极化分集是获得高 CS 精度最重要的特性，比空间分集更重要。"</em></li>
+  <li><strong>null 互补</strong>：垂直布置让两根天线的方向图零点朝向不同方向，一根的盲区正好被另一根覆盖，离群点被显著抑制。</li>
+  <li><strong>空间分集</strong>：两天线间距建议 ≥ λ/4（2.4 GHz 约 3 cm，最大到 λ/2），两处的多径衰落相互独立，算法可以从两条观测中甄别直射径。</li>
+</ul>
+
+<div class="figure">
+<svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <!-- PCB 板 -->
+  <rect x="70" y="60" width="340" height="220" rx="8" fill="#c9e4d1" stroke="#1a9850" stroke-width="2.5"/>
+  <text x="240" y="305" text-anchor="middle" font-size="13" fill="#1a6b3a" font-weight="bold">天线板 PCB（板载或外置天线盒内同理）</text>
+  <!-- 天线1 水平 -->
+  <path d="M110 100 h24 v-16 h20 v16 h20 v-16 h20 v16 h20" fill="none" stroke="#ff6b35" stroke-width="4"/>
+  <text x="165" y="128" text-anchor="middle" font-size="12" fill="#c94f1c" font-weight="bold">天线 1（水平极化）</text>
+  <!-- 天线2 垂直 -->
+  <path d="M360 250 v-24 h-16 v-20 h16 v-20 h-16 v-20 h16 v-20" fill="none" stroke="#0f62fe" stroke-width="4"/>
+  <text x="330" y="200" text-anchor="middle" font-size="12" fill="#0b3ea8" font-weight="bold" transform="rotate(-90 330 200)">天线 2（垂直极化）</text>
+  <!-- 90度标注 -->
+  <path d="M230 160 a36 36 0 0 1 36 36" fill="none" stroke="#d73027" stroke-width="2"/>
+  <text x="262" y="168" font-size="14" fill="#d73027" font-weight="bold">90°</text>
+  <!-- 间距标注 -->
+  <line x1="150" y1="250" x2="290" y2="250" stroke="#666" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="220" y="268" text-anchor="middle" font-size="11.5" fill="#666">间距 ≥ λ/4 ≈ 3 cm</text>
+  <!-- 芯片和开关 -->
+  <rect x="180" y="170" width="60" height="40" rx="4" fill="#0f62fe"/>
+  <text x="210" y="194" text-anchor="middle" font-size="10.5" fill="#fff">BLE SoC</text>
+  <rect x="255" y="178" width="34" height="24" rx="3" fill="#666"/>
+  <text x="272" y="194" text-anchor="middle" font-size="9.5" fill="#fff">RF 开关</text>
+  <line x1="240" y1="190" x2="255" y2="190" stroke="#333" stroke-width="2"/>
+  <path d="M289 186 Q310 150 200 96" fill="none" stroke="#333" stroke-width="1.8"/>
+  <path d="M289 196 Q330 210 352 200" fill="none" stroke="#333" stroke-width="1.8"/>
+
+  <!-- 右侧收益 -->
+  <text x="640" y="80" font-size="14.5" font-weight="bold" fill="#123a6d">垂直布置带来的三重收益</text>
+  <rect x="470" y="100" width="360" height="52" rx="8" fill="#eaf1ff"/>
+  <text x="488" y="122" font-size="13" fill="#0b3ea8" font-weight="bold">① 极化分集</text>
+  <text x="488" y="142" font-size="12" fill="#333">手机任意姿态，总有一根天线极化匹配</text>
+  <rect x="470" y="162" width="360" height="52" rx="8" fill="#eafaf0"/>
+  <text x="488" y="184" font-size="13" fill="#1a6b3a" font-weight="bold">② 零点互补</text>
+  <text x="488" y="204" font-size="12" fill="#333">两天线方向图 null 朝向相反，盲区互相覆盖</text>
+  <rect x="470" y="224" width="360" height="52" rx="8" fill="#fff3ec"/>
+  <text x="488" y="246" font-size="13" fill="#c94f1c" font-weight="bold">③ 空间分集</text>
+  <text x="488" y="266" font-size="12" fill="#333">≥λ/4 间距使多径衰落独立，可甄别直射径</text>
+</svg>
+<div class="cap">图 6　双天线垂直（正交极化）布置示意与三重分集收益</div>
+</div>
+
+<h3>2.5 蓝牙 6.0 协议是"原生为多天线设计"的</h3>
+<p>
+这不是供应商的私有玩法，而是写进蓝牙核心规范 6.0 的机制——<strong>天线路径（Antenna Path，N_AP）</strong>：
+</p>
+<ul>
+  <li>每台设备最多 4 根天线，双方天线组合形成 1~4 条天线路径，规范定义了 <strong>1:1、1:2、1:3、1:4、2:2</strong> 共八种天线排列；</li>
+  <li>PBR 的每个 Mode-2 步骤中，CS Tone 会<strong>依次通过每条天线路径各发一次</strong>（发起方发 N_AP 次、反射方回 N_AP 次），路径顺序由 DRBG 随机化以增强安全性；</li>
+  <li>算法层拿到的是<strong>每条路径独立的 IQ 相位数据</strong>，相当于从多个"视角"看同一段距离，可用多通道联合算法（IFFT/MUSIC）剔除被多径/极化污染的通道。</li>
+</ul>
+
+<div class="figure">
+<svg viewBox="0 0 880 260" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <!-- 1x1 -->
+  <text x="150" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#d73027">单天线：1 条路径</text>
+  <circle cx="90" cy="120" r="14" fill="#0f62fe"/><text x="90" y="165" text-anchor="middle" font-size="11" fill="#0b3ea8">车端 ×1</text>
+  <circle cx="230" cy="120" r="14" fill="#ff6b35"/><text x="230" y="165" text-anchor="middle" font-size="11" fill="#c94f1c">手机 ×1</text>
+  <line x1="104" y1="120" x2="216" y2="120" stroke="#666" stroke-width="2.5"/>
+  <text x="150" y="205" text-anchor="middle" font-size="12" fill="#d73027">只有 1 个观测视角</text>
+  <text x="150" y="225" text-anchor="middle" font-size="12" fill="#d73027">被污染 = 没有备份</text>
+
+  <!-- 2x1 -->
+  <text x="450" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#b8860b">车端双天线：2 条路径</text>
+  <circle cx="380" cy="90" r="14" fill="#0f62fe"/>
+  <circle cx="380" cy="150" r="14" fill="#0f62fe"/>
+  <text x="380" y="190" text-anchor="middle" font-size="11" fill="#0b3ea8">车端 ×2</text>
+  <circle cx="530" cy="120" r="14" fill="#ff6b35"/><text x="530" y="165" text-anchor="middle" font-size="11" fill="#c94f1c">手机 ×1</text>
+  <line x1="394" y1="90" x2="516" y2="115" stroke="#666" stroke-width="2.5"/>
+  <line x1="394" y1="150" x2="516" y2="125" stroke="#666" stroke-width="2.5"/>
+  <text x="450" y="225" text-anchor="middle" font-size="12" fill="#b8860b">2 个视角互为备份</text>
+
+  <!-- 2x2 -->
+  <text x="740" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#1a9850">双方双天线：4 条路径</text>
+  <circle cx="670" cy="90" r="14" fill="#0f62fe"/>
+  <circle cx="670" cy="150" r="14" fill="#0f62fe"/>
+  <text x="670" y="190" text-anchor="middle" font-size="11" fill="#0b3ea8">车端 ×2</text>
+  <circle cx="820" cy="90" r="14" fill="#ff6b35"/>
+  <circle cx="820" cy="150" r="14" fill="#ff6b35"/>
+  <text x="820" y="190" text-anchor="middle" font-size="11" fill="#c94f1c">手机 ×2</text>
+  <line x1="684" y1="90" x2="806" y2="90" stroke="#666" stroke-width="2"/>
+  <line x1="684" y1="150" x2="806" y2="150" stroke="#666" stroke-width="2"/>
+  <line x1="684" y1="90" x2="806" y2="150" stroke="#666" stroke-width="2"/>
+  <line x1="684" y1="150" x2="806" y2="90" stroke="#666" stroke-width="2"/>
+  <text x="740" y="225" text-anchor="middle" font-size="12" fill="#1a9850">4 个视角，精度最优（规范上限）</text>
+</svg>
+<div class="cap">图 7　蓝牙 6.0 CS 的天线路径（N_AP）机制：路径越多，抗多径能力越强（旗舰手机已开始配双天线）</div>
+</div>
+
+<h3>2.6 只用一根天线，性能到底差多少</h3>
+<p>综合 Bluetooth SIG、Silicon Labs（AN1493 实测）与各芯片厂公开数据：</p>
+
+<table>
+  <tr><th width="180">指标</th><th>单天线（1 条路径）</th><th>双天线垂直布置（2~4 条路径）</th></tr>
+  <tr><td><strong>典型测距精度</strong></td>
+    <td class="bad">理想对齐时可达亚米级，但手机旋转/遮挡后误差恶化到<strong>数米级</strong>，无法稳定达到 SIG 的 0.5 m 目标</td>
+    <td class="good">多数场景 <strong>±0.3~0.5 m</strong>（5 m 内），5 m 外约 ±0.5~1 m</td></tr>
+  <tr><td><strong>离群点（outlier）</strong></td>
+    <td class="bad">交叉极化、null 方向、强多径下频繁出现数米级跳变</td>
+    <td class="good">极化/零点互补 + 多路径联合算法，离群点被大幅剔除</td></tr>
+  <tr><td><strong>手机姿态鲁棒性</strong></td>
+    <td class="bad">姿态敏感，兜里/横放/人体遮挡时性能骤降</td>
+    <td class="good">任意姿态下性能平稳（含人体遮挡场景）</td></tr>
+  <tr><td><strong>数字钥匙体验</strong></td>
+    <td class="bad">迎宾/解锁区边界抖动，出现"站在车边不解锁""离车 5 m 误解锁"</td>
+    <td class="good">解锁/闭锁区域边界清晰稳定，体验对标 UWB</td></tr>
+  <tr><td><strong>安全性（防中继攻击）</strong></td>
+    <td class="mid">测距噪声大 → 安全判距阈值被迫放宽 → 安全余量缩水</td>
+    <td class="good">测距置信度高，判距阈值可以收紧，中继攻击检测更可靠</td></tr>
+  <tr><td><strong>增量成本</strong></td>
+    <td>—</td>
+    <td class="good">仅增加 1 根 PCB/陶瓷天线 + 1 颗 RF 开关（约几美分级），性价比极高</td></tr>
+</table>
+
+<div class="figure">
+<svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei,sans-serif">
+  <text x="440" y="26" text-anchor="middle" font-size="15" font-weight="bold" fill="#123a6d">测距误差对比示意（手机随机姿态 + 多径环境，综合公开实测的典型量级）</text>
+  <!-- 轴 -->
+  <line x1="130" y1="270" x2="830" y2="270" stroke="#999" stroke-width="1.5"/>
+  <line x1="130" y1="55" x2="130" y2="270" stroke="#999" stroke-width="1.5"/>
+  <text x="118" y="274" text-anchor="end" font-size="11" fill="#666">0 m</text>
+  <text x="118" y="204" text-anchor="end" font-size="11" fill="#666">1 m</text>
+  <text x="118" y="134" text-anchor="end" font-size="11" fill="#666">2 m</text>
+  <text x="118" y="64" text-anchor="end" font-size="11" fill="#666">3 m+</text>
+  <line x1="130" y1="200" x2="830" y2="200" stroke="#eee"/>
+  <line x1="130" y1="130" x2="830" y2="130" stroke="#eee"/>
+  <line x1="130" y1="60" x2="830" y2="60" stroke="#eee"/>
+  <text x="60" y="170" font-size="12" fill="#666" transform="rotate(-90 60 170)">测距误差（90% 分位）</text>
+  <!-- 单天线 均值 & 离群 -->
+  <rect x="190" y="115" width="130" height="155" fill="#d73027" opacity="0.85" rx="4"/>
+  <text x="255" y="100" text-anchor="middle" font-size="13" fill="#d73027" font-weight="bold">1~3 m，且有离群点</text>
+  <circle cx="255" cy="72" r="5" fill="#d73027"/><circle cx="285" cy="60" r="5" fill="#d73027"/>
+  <text x="255" y="292" text-anchor="middle" font-size="13" font-weight="bold">单天线（1 路径）</text>
+  <!-- 双天线2路径 -->
+  <rect x="440" y="200" width="130" height="70" fill="#f4a261" rx="4"/>
+  <text x="505" y="188" text-anchor="middle" font-size="13" fill="#c07a2c" font-weight="bold">≈1 m</text>
+  <text x="505" y="292" text-anchor="middle" font-size="13" font-weight="bold">双天线（2 路径）</text>
+  <!-- 4路径 -->
+  <rect x="690" y="235" width="130" height="35" fill="#1a9850" rx="4"/>
+  <text x="755" y="223" text-anchor="middle" font-size="13" fill="#1a6b3a" font-weight="bold">≈0.3~0.5 m</text>
+  <text x="755" y="292" text-anchor="middle" font-size="13" font-weight="bold">双方双天线（4 路径）</text>
+  <text x="440" y="318" text-anchor="middle" font-size="11.5" fill="#999">注：具体数值随环境与算法差异较大，此图表达相对量级趋势；来源见文末参考资料 [4][5]</text>
+</svg>
+<div class="cap">图 8　天线路径数量与测距误差的关系：路径越多，误差与离群点越少</div>
+</div>
+
+<div class="callout orange">
+  <div class="t">一句话回答"单天线会怎样"</div>
+  单天线的 CS 在实验室对准姿态下也能测得很准，但数字钥匙面对的是<strong>真实用户的随机姿态 + 停车场强多径</strong>：
+  单天线没有任何分集手段兜底，交叉极化和方向图零点必然出现，测距会周期性产生<strong>米级甚至数米级误差和跳变</strong>，
+  直接表现为解锁边界不稳、迎宾误触发，且安全判距阈值被迫放宽。<strong>供应商齐刷刷推荐双天线，正是因为这是把 CS
+  "标称精度"变成"量产可用精度"的最低硬件门槛。</strong>
+</div>
+
+<!-- ===================== 第三部分 ===================== -->
+<h2>3. 方案建议</h2>
+<table>
+  <tr><th width="200">项目</th><th>建议</th></tr>
+  <tr><td>天线形态</td><td><strong>优先外置双天线</strong>（一根同轴线引出至天线盒，盒内双天线正交布置）；若 TBOX 安装位置 RF 视野良好，可评估板载双天线以降本</td></tr>
+  <tr><td>双天线布置</td><td>两天线<strong>极化正交（90°）</strong>，间距 <strong>≥ λ/4（约 3 cm）</strong>、不超过 λ/2；选用陶瓷天线时优先地辐射环型（loop）而非单极子型，以保证极化分集效果</td></tr>
+  <tr><td>天线路径配置</td><td>车端 2 天线起步（1:2 = 2 条路径）；手机端若支持双天线可达 2:2 = 4 条路径，预留协商能力</td></tr>
+  <tr><td>射频指标</td><td>天线群时延平坦度 &lt; 1 ns；方向图避免 ≥ -15 dBc 的深零点；出厂进行板级偏移标定（补偿线缆/走线/匹配网络的固定时延）</td></tr>
+  <tr><td>整车布局</td><td>CS 测距天线负责精测距，配合车周多个 BLE 锚点做定位分区（主驾/副驾/车内/车外判别）</td></tr>
+  <tr><td>验证方法</td><td>转台旋转 + 多距离点（1/3/5/10 m）+ 交叉极化姿态遍历 + 人体遮挡场景，统计 90% 分位误差与离群率，而不能只看均值</td></tr>
+</table>
+
+<!-- ===================== 参考 ===================== -->
+<h2>4. 参考资料</h2>
+<ol class="refs">
+  <li>Bluetooth SIG, <em>Bluetooth Core Specification v6.0 — Channel Sounding</em>（N_AP 天线路径 1~4、八种天线排列、DRBG 路径随机化）</li>
+  <li>Bluetooth SIG Blog, <em>Bluetooth Channel Sounding: High-Precision Distance Measurement and Its Implementation</em>（单天线可测距，多天线显著改善多径下精度）</li>
+  <li>NXP AN14865, <em>Bluetooth Channel Sounding</em>（Mode-2 每条天线路径逐一交换 CS Tone；路径越多，抗多径越好）</li>
+  <li>Silicon Labs AN1493, <em>Antenna Design Guidelines for BLE Channel Sounding</em>（极化分集比空间分集更重要；单天线难以实现高精度；null ≥ -15 dBc 导致离群点；天线间距 ≥ λ/4；群时延 &lt; 1 ns）</li>
+  <li>Silicon Labs Blog, <em>Improving Accuracy with a New Channel Sounding Dev Kit</em>（SIG 0.5 m 精度目标；单天线在多数场景难以可靠达到；4 路径下误差收敛至 0.5 m 内）</li>
+  <li>u-blox, <em>Introduction to Bluetooth Channel Sounding</em>（0.3~1 m 精度水平；最多 4 条天线路径）</li>
+  <li>TI SWRA791, <em>High Accuracy, Low Cost, Secure Ranging with Bluetooth Channel Sounding</em>（PBR 多载波相位测距原理与安全机制）</li>
+</ol>
+
+<footer>
+  本报告基于蓝牙 SIG 及各芯片厂商公开技术资料整理，图中数值为工程典型量级，用于说明趋势与机理；具体项目性能以实车测试数据为准。
+</footer>
+
+</div>
+</body>
+</html>

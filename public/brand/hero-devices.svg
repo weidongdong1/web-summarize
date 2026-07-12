@@ -1,0 +1,57 @@
+<svg width="1200" height="700" viewBox="0 0 1200 700" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="700" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5F7FB"/>
+      <stop offset="1" stop-color="#E7EDF8"/>
+    </linearGradient>
+    <linearGradient id="glass1" x1="260" y1="130" x2="540" y2="570" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.78"/>
+      <stop offset="1" stop-color="#DEE8FF" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="glass2" x1="610" y1="120" x2="860" y2="590" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF" stop-opacity="0.68"/>
+      <stop offset="1" stop-color="#D3E0FF" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="phone" x1="410" y1="160" x2="640" y2="580" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#283349"/>
+      <stop offset="1" stop-color="#131B2C"/>
+    </linearGradient>
+    <filter id="blur1" x="148" y="62" width="413" height="560" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="shadow" x="290" y="118" width="400" height="516" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#6F88B8" flood-opacity="0.24"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="700" fill="url(#bg)"/>
+  <ellipse cx="600" cy="640" rx="390" ry="34" fill="#CAD6EE" fill-opacity="0.42"/>
+
+  <g filter="url(#blur1)">
+    <rect x="196" y="110" width="317" height="464" rx="36" fill="#DDE7FB" fill-opacity="0.6"/>
+  </g>
+
+  <rect x="220" y="128" width="300" height="448" rx="34" fill="url(#glass1)" stroke="#FFFFFF" stroke-opacity="0.7"/>
+  <rect x="590" y="136" width="258" height="436" rx="30" fill="url(#glass2)" stroke="#FFFFFF" stroke-opacity="0.6"/>
+
+  <g filter="url(#shadow)">
+    <rect x="330" y="150" width="320" height="450" rx="42" fill="url(#phone)"/>
+    <rect x="348" y="168" width="284" height="398" rx="30" fill="#151E31"/>
+    <rect x="446" y="172" width="88" height="18" rx="9" fill="#202A40"/>
+    <circle cx="394" cy="214" r="20" fill="#4C5E87"/>
+    <circle cx="453" cy="256" r="20" fill="#4C5E87"/>
+    <circle cx="394" cy="300" r="20" fill="#4C5E87"/>
+    <circle cx="394" cy="214" r="11" fill="#1B253A"/>
+    <circle cx="453" cy="256" r="11" fill="#1B253A"/>
+    <circle cx="394" cy="300" r="11" fill="#1B253A"/>
+  </g>
+
+  <rect x="662" y="180" width="144" height="300" rx="22" fill="#F8FAFF" stroke="#E5ECFA"/>
+  <circle cx="734" cy="214" r="7" fill="#CED9F1"/>
+  <rect x="686" y="244" width="96" height="10" rx="5" fill="#D6E0F4"/>
+  <rect x="686" y="270" width="72" height="10" rx="5" fill="#E0E8F8"/>
+  <rect x="686" y="296" width="82" height="10" rx="5" fill="#E0E8F8"/>
+
+  <circle cx="860" cy="154" r="42" fill="#EAF1FF" fill-opacity="0.72"/>
+  <circle cx="900" cy="512" r="26" fill="#D6E4FF" fill-opacity="0.64"/>
+</svg>
